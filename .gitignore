@@ -1,0 +1,23 @@
+# Backups, exports and undo records: may contain real session data
+*.zip
+backups/
+runs/
+ClaudeSessionTransfer/
+claude-sessions-export-*
+*.cst-tmp
+*.idx.orig
+
+# Never commit real Claude data
+claude-code-sessions/
+.claude/
+.credentials.json
+claude_desktop_config.json
+!tests/fixtures/appdata/claude_desktop_config.json
+!tests/fixtures/appdata/claude-code-sessions/
+
+# Python / test output
+__pycache__/
+*.pyc
+.pytest_cache/
+TestResults*.xml
+coverage.xml
