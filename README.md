@@ -85,6 +85,8 @@ powershell -ExecutionPolicy Bypass -File .\claude-session-transfer.ps1 undo
 
 This removes exactly the files the last transfer added (and takes back its changes to the archive list and sidebar groups). It does not touch anything else. Your backup zips stay in `%USERPROFILE%\ClaudeSessionTransfer\backups`.
 
+If you used `--groups`, a copy of the app's settings file is kept in `%USERPROFILE%\ClaudeSessionTransfer\runs` so undo can put it back exactly. That copy may contain private app settings, so don't share that folder.
+
 ## Backup only
 
 ```powershell

@@ -573,7 +573,7 @@ function New-Manifest([string]$kind, $dst) {
         backupZip = $null; keepAccountFields = $false
         addedFiles = (New-Object System.Collections.ArrayList)
         createdDirs = (New-Object System.Collections.ArrayList)
-        archivedIdx = $null; groups = $null; configPath = $null
+        archivedIdx = $null; groups = $null; configPath = $null; configBackup = $null; configWrittenSha256 = $null
     }
 }
 
@@ -1042,10 +1042,15 @@ function Invoke-Transfer($opts) {
         if ($cfg) {
             $rec = Merge-Groups $cfg $src.Key $dst.Key @($copiedIds)
             if (@($rec.addedSectionIds).Count -or @($rec.addedGroupIds).Count -or @($rec.addedAssignmentKeys).Count -or $rec.createdSectionsScope -or $rec.createdGroupScope) {
+                # Keep the original bytes so undo can put the file back exactly.
+                $cfgCopy = Join-Path $runDir 'claude_desktop_config.json.orig'
+                [IO.File]::Copy($cfgPath, $cfgCopy, $true)
                 $m.configPath = $cfgPath
+                $m.configBackup = $cfgCopy
                 $m.groups = $rec
                 Save-Manifest $runDir $m
                 Write-FileAtomic $cfgPath (ConvertTo-Json -InputObject $cfg -Depth 100)
+                $m.configWrittenSha256 = Get-Sha256File $cfgPath
                 Say "  Sidebar groups added: $(@($rec.addedNames).Count)"
             }
         }
@@ -1114,6 +1119,7 @@ function Invoke-Undo($opts) {
     $m = [IO.File]::ReadAllText($mp, [Text.Encoding]::UTF8) | ConvertFrom-Json
     if ($m.tool -ne $script:ToolName) { Fail "That file is not an undo record from this tool: $mp" }
     if ($m.undoneAt) { Fail "That $($m.kind) was already undone on $($m.undoneAt)." }
+    if ($m.groups -and $m.configPath) { Assert-GroupsSupported }
     Assert-AppClosed
 
     $targetDir = [string]$m.targetDir
@@ -1143,9 +1149,16 @@ function Invoke-Undo($opts) {
     if ($m.archivedIdx) { Say "  Archive index: $(Undo-ArchivedIdx $m.archivedIdx)" }
 
     if ($m.groups -and $m.configPath) {
-        Assert-GroupsSupported
-        $cfg = Read-ConfigObject ([string]$m.configPath)
-        if ($cfg) {
+        $cp = [string]$m.configPath
+        $bk = Get-Prop $m 'configBackup'
+        $ws = Get-Prop $m 'configWrittenSha256'
+        if ($bk -and $ws -and (Test-Path -LiteralPath $cp) -and (Test-Path -LiteralPath $bk) -and ((Get-Sha256File $cp) -eq $ws)) {
+            $tmp = "$cp.cst-tmp"
+            [IO.File]::Copy($bk, $tmp, $true)
+            [IO.File]::Replace($tmp, $cp, [NullString]::Value)
+            Say '  Sidebar groups: restored the settings file exactly as it was.'
+        }
+        elseif ($cfg = Read-ConfigObject $cp) {
             Undo-Groups $cfg $m.groups
             Write-FileAtomic ([string]$m.configPath) (ConvertTo-Json -InputObject $cfg -Depth 100)
             Say '  Sidebar groups: removed the groups and filings this tool had added.'

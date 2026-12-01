@@ -225,6 +225,8 @@ def test_refuses_undo_and_import_while_app_running(env):
 
 def test_groups_copied_and_undone(env):
     before = load(env.cfg)
+    with open(env.cfg, "rb") as f:
+        raw_before = f.read()
     code, out = env.run("transfer", "--from", "aaaaaaaa", "--to", "cccccccc", "--groups", "--apply")
     assert code == 0, out
     k = NEW_A + "/" + NEW_O
@@ -234,8 +236,27 @@ def test_groups_copied_and_undone(env):
     assert gs["assignments"]["code:local_10000001-0000-4000-8000-000000000001"] == "cg-99999999-0000-4000-8000-000000000001"
     assert "cg-99999999-0000-4000-8000-000000000001" in [s["id"] for s in cfg["preferences"]["epitaxyPrefs"]["dframe-code-sections"][k]["sections"]]
     assert cfg["coworkUserFilesPath"] == before["coworkUserFilesPath"]
-    env.run("undo")
-    assert load(env.cfg) == before
+    with open(env.cfg, "rb") as f:
+        assert f.read() != raw_before
+    code, out = env.run("undo")
+    assert "restored the settings file exactly" in out
+    with open(env.cfg, "rb") as f:
+        assert f.read() == raw_before
+
+
+def test_groups_undo_fallback_keeps_later_app_changes(env):
+    env.run("transfer", "--from", "aaaaaaaa", "--to", "cccccccc", "--groups", "--apply")
+    cfg = load(env.cfg)
+    cfg["preferences"]["sidebarMode"] = "changed-by-app"
+    with open(env.cfg, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, indent=2)
+    code, out = env.run("undo")
+    assert "removed the groups and filings" in out
+    cfg = load(env.cfg)
+    k = NEW_A + "/" + NEW_O
+    assert cfg["preferences"]["sidebarMode"] == "changed-by-app"
+    assert k not in cfg["preferences"]["epitaxyPrefs"]["dframe-group-scopes"]
+    assert [s["id"] for s in cfg["preferences"]["epitaxyPrefs"]["dframe-code-sections"][k]["sections"]] == ["pinned", "sessions"]
 
 
 def test_export_import_with_map(env):

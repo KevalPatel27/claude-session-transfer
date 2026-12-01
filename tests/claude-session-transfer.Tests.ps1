@@ -169,6 +169,7 @@ Describe 'claude-session-transfer.ps1' {
 
     It '--groups copies the custom sidebar group and undo removes it' {
         $cfgBefore = Read-Json (Get-ConfigPath)
+        $cfgHash = (Get-FileHash (Get-ConfigPath)).Hash
         $r = Invoke-Tool @('transfer', '--from', 'aaaaaaaa', '--to', 'cccccccc', '--groups', '--apply')
         Assert-Equal $r.Code 0 "exit code. Output: $($r.Out)"
         $k = "$NewAcct/$NewOrg"
@@ -178,8 +179,22 @@ Describe 'claude-session-transfer.ps1' {
         Assert-Equal $gs.assignments.'code:local_10000001-0000-4000-8000-000000000001' 'cg-99999999-0000-4000-8000-000000000001' 'assignment copied'
         Assert-True (@($cfg.preferences.epitaxyPrefs.'dframe-code-sections'.$k.sections | ForEach-Object { $_.id }) -contains 'cg-99999999-0000-4000-8000-000000000001') 'section added'
         Assert-Equal $cfg.coworkUserFilesPath $cfgBefore.coworkUserFilesPath 'other settings kept'
-        $null = Invoke-Tool @('undo')
-        $cfg = Read-Json (Get-ConfigPath)
+        $r = Invoke-Tool @('undo')
+        Assert-Contains $r.Out 'restored the settings file exactly' 'byte restore path'
+        Assert-Equal (Get-FileHash (Get-ConfigPath)).Hash $cfgHash 'settings file byte-identical after undo'
+    }
+
+    It '--groups undo removes only our keys if the app changed the settings file since' {
+        $null = Invoke-Tool @('transfer', '--from', 'aaaaaaaa', '--to', 'cccccccc', '--groups', '--apply')
+        $p = Get-ConfigPath
+        $cfg = Read-Json $p
+        $cfg.preferences.sidebarMode = 'changed-by-app'
+        [IO.File]::WriteAllText($p, (ConvertTo-Json -InputObject $cfg -Depth 100))
+        $r = Invoke-Tool @('undo')
+        Assert-Contains $r.Out 'removed the groups and filings' 'fallback path'
+        $k = "$NewAcct/$NewOrg"
+        $cfg = Read-Json $p
+        Assert-Equal $cfg.preferences.sidebarMode 'changed-by-app' 'later change kept'
         Assert-True ($null -eq $cfg.preferences.epitaxyPrefs.'dframe-group-scopes'.PSObject.Properties[$k]) 'group scope removed'
         Assert-Equal (@($cfg.preferences.epitaxyPrefs.'dframe-code-sections'.$k.sections | ForEach-Object { $_.id }) -join ',') 'pinned,sessions' 'sections restored'
     }

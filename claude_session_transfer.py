@@ -586,7 +586,8 @@ def new_manifest(kind, dst):
             "createdAt": now_iso(), "finishedAt": None, "undoneAt": None,
             "from": None, "to": dst["key"], "targetDir": dst["path"], "claudeHome": claude_home(),
             "backupZip": None, "keepAccountFields": False, "addedFiles": [], "createdDirs": [],
-            "archivedIdx": None, "groups": None, "configPath": None}
+            "archivedIdx": None, "groups": None, "configPath": None, "configBackup": None,
+            "configWrittenSha256": None}
 
 
 def read_json_file(p):
@@ -999,9 +1000,13 @@ def cmd_transfer(opts):
         if cfg:
             rec = merge_groups(cfg, src["key"], dst["key"], copied_ids)
             if rec["addedSectionIds"] or rec["addedGroupIds"] or rec["addedAssignmentKeys"] or rec["createdSectionsScope"] or rec["createdGroupScope"]:
-                m["configPath"], m["groups"] = cfg_path, rec
+                # Keep the original bytes so undo can put the file back exactly.
+                cfg_copy = os.path.join(run_dir, "claude_desktop_config.json.orig")
+                shutil.copyfile(cfg_path, cfg_copy)
+                m["configPath"], m["configBackup"], m["groups"] = cfg_path, cfg_copy, rec
                 save_manifest(run_dir, m)
                 write_config(cfg_path, cfg)
+                m["configWrittenSha256"] = sha256_file(cfg_path)
                 say("  Sidebar groups added: %d" % len(rec["addedNames"]))
 
     m["status"], m["finishedAt"] = "complete", now_iso()
@@ -1105,8 +1110,13 @@ def cmd_undo(opts):
     if m.get("archivedIdx"):
         say("  Archive index: %s" % undo_archived_idx(m["archivedIdx"]))
     if m.get("groups") and m.get("configPath"):
-        cfg = read_config(m["configPath"])
-        if cfg:
+        cp, bk, ws = m["configPath"], m.get("configBackup"), m.get("configWrittenSha256")
+        cfg = None
+        if bk and ws and os.path.exists(cp) and os.path.exists(bk) and sha256_file(cp) == ws:
+            shutil.copyfile(bk, cp + ".cst-tmp")
+            os.replace(cp + ".cst-tmp", cp)
+            say("  Sidebar groups: restored the settings file exactly as it was.")
+        elif (cfg := read_config(cp)) is not None:
             undo_groups(cfg, m["groups"])
             write_config(m["configPath"], cfg)
             say("  Sidebar groups: removed the groups and filings this tool had added.")
