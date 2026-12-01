@@ -229,6 +229,7 @@ Describe 'claude-session-transfer.ps1' {
 
 Describe 'JSON top-level editing (unit)' {
     BeforeAll {
+        . (Join-Path $PSScriptRoot 'TestHelpers.ps1')
         $env:CST_NO_MAIN = '1'
         . (Join-Path (Split-Path -Parent $PSScriptRoot) 'claude-session-transfer.ps1')
         Remove-Item Env:CST_NO_MAIN
