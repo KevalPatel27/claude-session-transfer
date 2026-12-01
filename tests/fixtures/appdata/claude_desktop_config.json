@@ -1,0 +1,82 @@
+{
+  "coworkUserFilesPath": "C:\\fake",
+  "preferences": {
+    "sidebarMode": "code",
+    "epitaxyPrefs": {
+      "starred-local-code-sessions": [
+        "local_10000001-0000-4000-8000-000000000001"
+      ],
+      "dframe-code-sections": {
+        "aaaaaaaa-1111-4111-8111-111111111111/bbbbbbbb-2222-4222-8222-222222222222": {
+          "sections": [
+            {
+              "id": "pinned",
+              "kind": "pinned",
+              "v": 2,
+              "name": "",
+              "order": 0
+            },
+            {
+              "id": "cg-99999999-0000-4000-8000-000000000001",
+              "kind": "manual",
+              "v": 2,
+              "name": "Fake group",
+              "order": 1,
+              "members": []
+            },
+            {
+              "id": "sessions",
+              "kind": "sessions",
+              "v": 2,
+              "name": "",
+              "order": 2,
+              "groupBy": "folder"
+            }
+          ],
+          "migratedFrom": 1,
+          "prefsSeeded": true
+        },
+        "cccccccc-3333-4333-8333-333333333333/dddddddd-4444-4444-8444-444444444444": {
+          "sections": [
+            {
+              "id": "pinned",
+              "kind": "pinned",
+              "v": 2,
+              "name": "",
+              "order": 0
+            },
+            {
+              "id": "sessions",
+              "kind": "sessions",
+              "v": 2,
+              "name": "",
+              "order": 1,
+              "groupBy": "folder"
+            }
+          ],
+          "migratedFrom": 1,
+          "prefsSeeded": true
+        }
+      },
+      "dframe-group-scopes": {
+        "aaaaaaaa-1111-4111-8111-111111111111/bbbbbbbb-2222-4222-8222-222222222222": {
+          "groups": [
+            {
+              "id": "cg-99999999-0000-4000-8000-000000000001",
+              "name": "Fake group",
+              "mode": "code"
+            }
+          ],
+          "assignments": {
+            "code:local_10000001-0000-4000-8000-000000000001": "cg-99999999-0000-4000-8000-000000000001"
+          },
+          "order": {
+            "cg-99999999-0000-4000-8000-000000000001": [
+              "code:local_10000001-0000-4000-8000-000000000001"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
