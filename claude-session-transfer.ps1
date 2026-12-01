@@ -993,13 +993,12 @@ function Invoke-Transfer($opts) {
         return
     }
 
+    Assert-AppClosed
     if ($copy.Count -eq 0 -and -not ($groupsPreview -and (@($groupsPreview.addedNames).Count -gt 0 -or @($groupsPreview.addedAssignmentKeys).Count -gt 0))) {
         Say ''
         Say 'Nothing to copy. Nothing was changed.'
         return
     }
-
-    Assert-AppClosed
     Say ''
     Say 'Making a backup first...'
     $bk = New-BackupZip @($src, $dst) 'transfer'
@@ -1312,9 +1311,8 @@ function Invoke-Import($opts, $rawMaps) {
             Say 'DRY RUN: nothing was changed. Quit Claude completely, then run the same command with --apply added.'
             return
         }
-        if ($copy.Count -eq 0) { Say ''; Say 'Nothing to import. Nothing was changed.'; return }
-
         Assert-AppClosed
+        if ($copy.Count -eq 0) { Say ''; Say 'Nothing to import. Nothing was changed.'; return }
         Say ''
         Say 'Making a backup first...'
         $bk = New-BackupZip @($dst) 'import'

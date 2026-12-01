@@ -1,0 +1,6 @@
+# Fixtures must stay byte-for-byte as generated (tests compare hashes).
+tests/fixtures/** -text
+*.ps1 text eol=crlf
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
