@@ -237,7 +237,7 @@ function Get-ClaudeProcessPaths {
 function Test-DesktopAppPath([string]$path) {
     if (-not $path -or $path -eq '<unknown>') { return $true }
     $l = $path.ToLower().Replace('/', '\')
-    foreach ($cli in @('\claude-code\', '\.local\bin\', '\node_modules\', '\npm\')) {
+    foreach ($cli in @('\claude-code\', '\.local\bin\', '\.local\share\claude\', '\node_modules\', '\npm\')) {
         if ($l.Contains($cli)) { return $false }
     }
     return $true
