@@ -6,7 +6,9 @@ When you sign in to the Claude desktop app with a different email, the **Code ta
 
 This tool copies the sidebar entries ("session cards") from your old account to your new one, so the old sessions show up again.
 
-Version 0.1.0 · Windows (tested) · macOS (not tested yet)
+Version 0.1.0 · Windows: confirmed on a real transfer (same PC, new account) · macOS: not tested on a real Mac yet
+
+**Status:** On Windows, a real transfer from an existing account to a new one on the same PC worked: the sessions appeared in the new account's Code tab and could be continued. Moving to a different PC (export/import) and the Mac version have only been tested with fake data so far, so preview first and try one project with `--only` before doing everything.
 
 ## What it does and doesn't do
 

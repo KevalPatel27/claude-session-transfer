@@ -97,7 +97,7 @@ PowerShell 5.1 note: `Get-Content` must use `-Encoding UTF8` or non-ASCII titles
 | `toolSurfaceSnapshot` | hashes of the tool surface + app/CLI version | Recomputed by the app; harmless. |
 | `bridgeSessionIds`, `remoteControl*` | Remote Control links to claude.ai | Tied to old account's server-side sessions. |
 
-**Decision (needs verification after a real transfer):** in the new account, old connector UUIDs point at nothing. Best case the app ignores them and re-snapshots on resume. Worst case a resumed session tries to use the old account's connector list. Default: **reset** `enabledMcpTools` → `{}`, `remoteMcpServersConfig` → `[]`, `connectorKeyHolders` → `{}` and drop `bridgeSessionIds`, so the new account's own connectors apply. The PyPI `claude-code-sessions` tool made the same choice independently. `--keep-account-fields` copies the card byte-for-byte instead. `envScopeId`/`startedFromEnvironmentId` are kept by default (`builtin_*` values are clearly not account-bound; UUID values are unknown), with a note in the README.
+**Decision (confirmed on a real transfer on 2026-12-02: sessions with these fields reset open and continue normally):** in the new account, old connector UUIDs point at nothing. Best case the app ignores them and re-snapshots on resume. Worst case a resumed session tries to use the old account's connector list. Default: **reset** `enabledMcpTools` → `{}`, `remoteMcpServersConfig` → `[]`, `connectorKeyHolders` → `{}` and drop `bridgeSessionIds`, so the new account's own connectors apply. The PyPI `claude-code-sessions` tool made the same choice independently. `--keep-account-fields` copies the card byte-for-byte instead. `envScopeId`/`startedFromEnvironmentId` are kept by default (`builtin_*` values are clearly not account-bound; UUID values are unknown), with a note in the README.
 
 The transcript path is not in the card; it is found by searching `~/.claude/projects/*/<cliSessionId>.jsonl`. The slug rule observed is "replace every non-alphanumeric character in `cwd` with `-`" (verified on 4 projects; long paths may be truncated by the CLI, so search by filename rather than computing the slug).
 
@@ -115,7 +115,7 @@ All in `<root>\claude_desktop_config.json` under `preferences.epitaxyPrefs`. Not
 | `dframe-local-slice.pinnedOrder` | global | pin order |
 
 Consequences:
-- **Pins** are global and keyed by `sessionId`. Because the transfer keeps `sessionId` unchanged, pins should reappear in the new account with no extra work (unverified).
+- **Pins** are global and keyed by `sessionId`. Because the transfer keeps `sessionId` unchanged, pins should reappear in the new account with no extra work (no problems reported after the real transfer, but not checked one by one).
 - **Groups** are keyed by `"<accountId>/<orgId>"`. To carry them over, copy the source scope entry in both maps to the target key, only if the target key has no entry yet. This means rewriting `claude_desktop_config.json`, which also holds unrelated preferences and is rewritten by the app frequently. Stretch goal: opt-in `--groups`, file backed up and restored by `undo`.
 - The live app also reports groups that only partly match the file (3 groups in sections, 1 in group-scopes), so the app merges both. Unverified which one is authoritative.
 
@@ -144,10 +144,17 @@ Rule: refuse when any `claude` process has a path outside a `claude-code` folder
 
 Upstream: anthropics/claude-code#48511 (closed as stale, no official fix) and #74662 (open feature request, later marked duplicate). No official workaround as of 2026-12-01.
 
-## 8. Not verified
+## 8. Confirmed on a real transfer
 
-- Whether the app accepts copied cards with old connector fields, or with them reset (needs one real `--apply` and a resume).
-- Whether pins and groups show after transfer.
-- macOS layout.
+On 2026-12-02 the Windows PowerShell tool was used for a real transfer on the research machine: same PC, from the existing account to a newly signed-in account, with the default settings (connector fields reset). The transferred sessions appeared in the new account's Code-tab sidebar and could be opened and continued. The user reported that everything worked.
+
+So the app accepts copied cards, and a session with reset connector fields resumes normally.
+
+## 9. Not verified
+
+- Pins and sidebar groups after transfer: the user reported no problems, but they were not checked one by one.
+- Copying cards with `--keep-account-fields` (old connector fields kept).
+- Export/import to a different computer.
+- macOS layout (the Python tool passes its tests on macOS CI, with fake data only).
 - What `envScopeId` UUIDs refer to.
 - Whether the app needs any other index besides `archived-sessions.idx` (no other index was found in the org folder).

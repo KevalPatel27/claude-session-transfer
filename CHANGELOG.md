@@ -12,4 +12,5 @@ First release.
 - Optional `--groups` copies custom sidebar groups (Windows PowerShell 5.1 or Python).
 - Export/import between computers with automatic home-folder remapping and `--map OLD=NEW`.
 - Pester and pytest suites on fake fixtures; GitHub Actions CI on Windows and macOS.
-- Known limits: macOS layout unverified; behaviour of the app with reset connector fields, transferred groups and pins not yet confirmed on a real transfer.
+- Confirmed on a real Windows transfer (same PC, new account, default settings): sessions appear in the new account and can be continued.
+- Known limits: macOS layout unverified on a real Mac; export/import to another PC, `--keep-account-fields`, and pins/groups (not checked one by one) not yet confirmed on real data.
