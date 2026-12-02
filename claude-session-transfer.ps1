@@ -183,6 +183,28 @@ function Get-EmptyAccounts($roots) {
     return @($list)
 }
 
+function Get-ShortId([string]$id) { return $id.Substring(0, [Math]::Min(8, $id.Length)) }
+
+function Get-PickWorkspaceMessage($orgs, [string]$label, [string]$typed) {
+    # One ready-to-copy line per workspace, the one with the most sessions first.
+    $infos = @($orgs | ForEach-Object { Get-OrgInfo $_ } | Sort-Object Total -Descending)
+    $acct = Get-ShortId $infos[0].Org.AccountId
+    $lines = New-Object System.Collections.ArrayList
+    [void]$lines.Add("Account $acct has more than one workspace on this computer. Pick one:")
+    [void]$lines.Add('')
+    foreach ($i in $infos) {
+        $spec = "$acct/$(Get-ShortId $i.Org.OrgId)"
+        $n = "$($i.Total) session"
+        if ($i.Total -ne 1) { $n += 's' }
+        if ($i.Newest) { $n += ", newest $(Format-Ms $i.Newest)" }
+        [void]$lines.Add(("  --{0} {1}    {2}" -f $label, $spec, $n))
+    }
+    [void]$lines.Add('')
+    if ($label -eq 'to') { [void]$lines.Add("Copy the new account's line (in 'list' it is usually marked likely current) into your command in place of --to $typed.") }
+    else { [void]$lines.Add("Copy the line with your sessions into your command in place of --$label $typed.") }
+    return ($lines -join "`n")
+}
+
 function Resolve-OrgSpec([string]$spec, $orgs, [string]$label) {
     if (-not $spec) { Fail "Please say which account to use with --$label. Run the 'list' command to see them." }
     $parts = @($spec.Trim().Trim('/', '\') -split '[\\/]')
@@ -201,10 +223,7 @@ function Resolve-OrgSpec([string]$spec, $orgs, [string]$label) {
     if ($m.Count -eq 0) { Fail "Account $($acctIds[0]) has no org folder starting with '$($parts[1])'. Run the 'list' command." }
     if ($m.Count -gt 1) {
         $orgIds = @($m | ForEach-Object { $_.OrgId } | Select-Object -Unique)
-        if ($orgIds.Count -gt 1) {
-            Fail ("Account $($acctIds[0]) has more than one org/workspace folder: $($orgIds -join ', ').`n" +
-                "Say which one like this:  --$label <account>/<org>")
-        }
+        if ($orgIds.Count -gt 1) { Fail (Get-PickWorkspaceMessage $m $label $parts[0]) }
         Fail ("This account appears in more than one Claude data folder: $((@($m | ForEach-Object { $_.Root })) -join ', ').`n" +
             "Pick one with --root <folder>.")
     }

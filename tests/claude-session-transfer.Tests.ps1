@@ -220,6 +220,20 @@ Describe 'claude-session-transfer.ps1' {
         Assert-True (-not (Test-Path (Join-Path $env:CST_CLAUDE_HOME 'projects'))) 'imported transcripts and folders removed'
     }
 
+    It 'lists ready-to-copy choices when an account has several workspaces' {
+        $second = Join-Path $env:CST_TEST_ROOT "appdata\claude-code-sessions\$OldAcct\eeeeeeee-5555-4555-8555-555555555555"
+        New-Item -ItemType Directory -Path $second | Out-Null
+        $r = Invoke-Tool @('transfer', '--from', 'aaaaaaaa', '--to', 'cccccccc')
+        Assert-Equal $r.Code 1 'exit code'
+        Assert-Contains $r.Out 'Account aaaaaaaa has more than one workspace on this computer. Pick one:' 'header'
+        Assert-Contains $r.Out '  --from aaaaaaaa/bbbbbbbb    6 sessions, newest ' 'line with sessions'
+        Assert-Contains $r.Out '  --from aaaaaaaa/eeeeeeee    0 sessions' 'empty workspace line'
+        Assert-True ($r.Out.IndexOf('aaaaaaaa/bbbbbbbb') -lt $r.Out.IndexOf('aaaaaaaa/eeeeeeee')) 'most sessions first'
+        Assert-Contains $r.Out 'in place of --from aaaaaaaa.' 'hint'
+        $r = Invoke-Tool @('transfer', '--from', 'aaaaaaaa/bbbbbbbb', '--to', 'cccccccc')
+        Assert-Equal $r.Code 0 'the suggested value works'
+    }
+
     It 'gives a plain-English error for an unknown account' {
         $r = Invoke-Tool @('transfer', '--from', 'ffffffff', '--to', 'cccccccc')
         Assert-Equal $r.Code 1 'exit code'

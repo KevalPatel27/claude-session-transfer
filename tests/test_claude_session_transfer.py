@@ -277,6 +277,18 @@ def test_export_import_with_map(env):
     assert not os.path.exists(pj)
 
 
+def test_several_workspaces_lists_ready_to_copy_choices(env):
+    os.makedirs(os.path.join(env.root, "appdata", "claude-code-sessions", OLD_A, "eeeeeeee-5555-4555-8555-555555555555"))
+    code, out = env.run("transfer", "--from", "aaaaaaaa", "--to", "cccccccc")
+    assert code == 1
+    assert "Account aaaaaaaa has more than one workspace on this computer. Pick one:" in out
+    assert "  --from aaaaaaaa/bbbbbbbb    6 sessions, newest " in out
+    assert "  --from aaaaaaaa/eeeeeeee    0 sessions" in out
+    assert out.index("aaaaaaaa/bbbbbbbb") < out.index("aaaaaaaa/eeeeeeee")
+    assert "in place of --from aaaaaaaa." in out
+    assert env.run("transfer", "--from", "aaaaaaaa/bbbbbbbb", "--to", "cccccccc")[0] == 0
+
+
 def test_unknown_account_message(env):
     code, out = env.run("transfer", "--from", "ffffffff", "--to", "cccccccc")
     assert code == 1 and "No account folder starts with 'ffffffff'" in out

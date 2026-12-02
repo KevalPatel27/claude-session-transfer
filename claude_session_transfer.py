@@ -220,6 +220,24 @@ def empty_accounts(root):
     return [a for a in _subdirs(sess) if not _subdirs(os.path.join(sess, a))]
 
 
+def pick_workspace_message(orgs, label, typed):
+    """One ready-to-copy line per workspace, the one with the most sessions first."""
+    infos = sorted((org_info(o) for o in orgs), key=lambda i: i["total"], reverse=True)
+    acct = infos[0]["org"]["account"][:8]
+    lines = ["Account %s has more than one workspace on this computer. Pick one:" % acct, ""]
+    for i in infos:
+        n = "%d session%s" % (i["total"], "" if i["total"] == 1 else "s")
+        if i["newest"]:
+            n += ", newest " + format_ms(i["newest"])
+        lines.append("  --%s %s/%s    %s" % (label, acct, i["org"]["org"][:8], n))
+    lines.append("")
+    if label == "to":
+        lines.append("Copy the new account's line (in 'list' it is usually marked likely current) into your command in place of --to %s." % typed)
+    else:
+        lines.append("Copy the line with your sessions into your command in place of --%s %s." % (label, typed))
+    return "\n".join(lines)
+
+
 def resolve_org(spec, orgs, label):
     if not spec:
         fail("Please say which account to use with --%s. Run the 'list' command to see them." % label)
@@ -241,8 +259,7 @@ def resolve_org(spec, orgs, label):
     if len(m) > 1:
         org_ids = sorted(set(x["org"] for x in m))
         if len(org_ids) > 1:
-            fail("Account %s has more than one org/workspace folder: %s.\nSay which one like this:  --%s <account>/<org>"
-                 % (acct_ids[0], ", ".join(org_ids), label))
+            fail(pick_workspace_message(m, label, parts[0]))
         fail("This account appears in more than one Claude data folder: %s.\nPick one with --root <folder>."
              % ", ".join(x["root"] for x in m))
     return m[0]
