@@ -69,7 +69,63 @@ You need the file `claude-session-transfer.ps1` from this repo. Put it in a fold
 
 8. **Open Claude again** and look at the Code tab sidebar.
 
-Optional extras for step 6 and 7:
+## Moving to a brand-new email
+
+Use this if you are switching to an email you have **never used with Claude before**, for example a new Gmail.
+
+**A. If the email has no Claude account yet, create one first.**
+The tool cannot create accounts. Sign up at claude.ai (or in the Claude app) with the new email, and make sure the account's plan includes Claude Code (the Code tab). Check with whoever manages your Claude plan if you're unsure.
+
+**B. Make the app create a folder for the new account.**
+1. In the Claude desktop app, sign out, then sign in with the new email. Finish any setup screens.
+2. Go to the **Code** tab and start **one** new session in any folder. Type something like `hi` and wait for the reply. (Just opening the tab may not be enough; a short session makes sure the folder exists.)
+3. Quit Claude completely (menu Quit, and the tray icon near the clock).
+
+**C. Find the two account IDs.**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\claude-session-transfer.ps1 list
+```
+
+- **From** (OLDID): the account with lots of sessions and titles you recognise.
+- **To** (NEWID): the new account, with just the 1 session you made in step B. It is usually marked **likely current**.
+
+If you see "no workspace folder yet" for the new account, repeat step B.
+
+**D. Preview, try one project, then copy everything.**
+
+Preview (changes nothing):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\claude-session-transfer.ps1 transfer --from OLDID --to NEWID --groups
+```
+
+Try one small project first:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\claude-session-transfer.ps1 transfer --from OLDID --to NEWID --only "C:\path\to\small\project" --apply
+```
+
+Open Claude (still signed in with the new email), check that the session shows up in the Code tab, opens, and accepts a message. Then quit Claude completely again. If it looks wrong, run `undo` (see below) and stop.
+
+If it looks right, copy the rest (the project you already copied is skipped automatically):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\claude-session-transfer.ps1 transfer --from OLDID --to NEWID --groups --apply
+```
+
+Add `--archived` if you also want your archived sessions.
+
+**E. Open Claude** and check the Code tab sidebar.
+
+**What comes with you:** Code-tab sessions and their conversations, custom sidebar groups (with `--groups`), pinned sessions (usually), and everything that is already a file on your PC: project folders, CLAUDE.md files, Claude Code settings, memory and skills.
+
+**What stays with the old email:** claude.ai chats, Projects and Artifacts, cloud (☁️) sessions, connector logins (reconnect them in the new account), and account-level scheduled tasks and plugins. Your old account keeps all its sessions: the tool only copies, so you can sign back in to the old email at any time.
+
+## Optional extras
+
+For the `transfer` command:
+
 - `--archived` also copies archived sessions.
 - `--only "C:\path\to\project"` copies only one project's sessions.
 - `--groups` also copies your custom sidebar groups.
